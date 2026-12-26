@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readdir, readFile } from "node:fs/promises";
 import test from "node:test";
 
-const platformFunction = "https://fn-z9apn7.general.cinteca.space/";
+const platformFunction = "https://fn-fyr62u.websites.cinteca.space/";
 const removedLambda = /lambda-url\.[a-z0-9-]+\.on\.aws|u33x6xbn7dq2l5jn66hvv7ovc40bgiye/;
 
 async function filesUnder(dir) {

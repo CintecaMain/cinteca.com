@@ -19,7 +19,7 @@ import {
 // General), public, since the AWS Lambda contact-form-endpoint was removed on 2026-11-24. NEXT_PUBLIC_CONTACT_ENDPOINT
 // overrides it in a build; without the variable a build always calls the platform function.
 const defaultContactEndpoint =
-  "https://fn-z9apn7.general.cinteca.space/";
+  "https://fn-fyr62u.websites.cinteca.space/";
 const contactEndpoint =
   process.env.NEXT_PUBLIC_CONTACT_ENDPOINT || defaultContactEndpoint;
 const configuredTurnstileSiteKey =

@@ -19,7 +19,7 @@ ENV BUILD_TARGET=s3 \
 # the client code, no address of the removed AWS Lambda.
 RUN npm run build:s3 \
  && test -s out/index.html && test -s out/404.html \
- && grep -rqF 'fn-z9apn7.general.cinteca.space' out/_next \
+ && grep -rqF 'fn-fyr62u.websites.cinteca.space' out/_next \
  && ! grep -rqF 'lambda-url' out \
  && grep -rqF "$NEXT_PUBLIC_TURNSTILE_SITE_KEY" out/_next
 # --- Runtime: non-root nginx on port 8080 ---
