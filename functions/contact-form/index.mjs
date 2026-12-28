@@ -17,6 +17,8 @@
  *   - General's variables are shared by all its functions and containers, so on the platform (MAINSERVER_FUNCTION_ID
  *     is set) only the CINTECA_CONTACT_ names count; elsewhere the Lambda's names still work:
  *       CINTECA_CONTACT_TO_EMAIL                       <- CONTACT_TO_EMAIL
+ *       CINTECA_CONTACT_TO_EMAIL_CINTECA, _AC          each site's own recipient (AJ-42, 2026-12-29); a site without
+ *                                                      one uses CINTECA_CONTACT_TO_EMAIL
  *       CINTECA_CONTACT_FROM_EMAIL_CINTECA, _AC        <- CONTACT_FROM_EMAIL_CINTECA, CONTACT_FROM_EMAIL_AC
  *       CINTECA_CONTACT_ALLOWED_ORIGINS                <- ALLOWED_ORIGINS
  *       CINTECA_CONTACT_TURNSTILE_SECRET_KEY (secret)  <- TURNSTILE_SECRET_KEY
@@ -40,10 +42,12 @@ const SUPPORTED_SITES = new Set(["cinteca", "adrianocaldas"]);
 const SITE_CONFIG = {
   cinteca: {
     senderEnvironment: "CONTACT_FROM_EMAIL_CINTECA",
+    recipientEnvironment: "CONTACT_TO_EMAIL_CINTECA",
     label: "Cinteca",
   },
   adrianocaldas: {
     senderEnvironment: "CONTACT_FROM_EMAIL_AC",
+    recipientEnvironment: "CONTACT_TO_EMAIL_AC",
     label: "AdrianoCaldas.com",
   },
 };
@@ -51,6 +55,8 @@ const SITE_CONFIG = {
 // The Lambda's variable names and their names on the platform.
 const PLATFORM_NAMES = {
   CONTACT_TO_EMAIL: "CINTECA_CONTACT_TO_EMAIL",
+  CONTACT_TO_EMAIL_CINTECA: "CINTECA_CONTACT_TO_EMAIL_CINTECA",
+  CONTACT_TO_EMAIL_AC: "CINTECA_CONTACT_TO_EMAIL_AC",
   CONTACT_FROM_EMAIL_CINTECA: "CINTECA_CONTACT_FROM_EMAIL_CINTECA",
   CONTACT_FROM_EMAIL_AC: "CINTECA_CONTACT_FROM_EMAIL_AC",
   ALLOWED_ORIGINS: "CINTECA_CONTACT_ALLOWED_ORIGINS",
@@ -259,11 +265,16 @@ function senderFor(config, environment) {
   return smtpUser.includes("@") ? `${config.label} contact form <${smtpUser}>` : "";
 }
 
+/** The site's own recipient, else the one shared by the sites. */
+function recipientFor(config, environment) {
+  return (config && setting(config.recipientEnvironment, environment)) || setting("CONTACT_TO_EMAIL", environment);
+}
+
 export function resolveContactRoute(site, environment = process.env) {
   const config = SITE_CONFIG[site];
   if (!config) throw new Error("Unsupported contact site");
 
-  const to = setting("CONTACT_TO_EMAIL", environment);
+  const to = recipientFor(config, environment);
   if (!to) {
     throw new Error("Missing required environment variable: CONTACT_TO_EMAIL");
   }
@@ -279,10 +290,11 @@ export function resolveContactRoute(site, environment = process.env) {
 function requiredEnvironment(site, environment = process.env) {
   const missing = ["SMTP_HOST", "SMTP_PORT", "SMTP_USER"].filter((name) => !environment[name]?.trim());
   if (!smtpPassword(environment)) missing.push("SMTP_PASSWORD");
-  for (const name of ["CONTACT_TO_EMAIL", "TURNSTILE_SECRET_KEY", "ALLOWED_ORIGINS"]) {
+  const config = SITE_CONFIG[site];
+  if (!recipientFor(config, environment)) missing.push(PLATFORM_NAMES.CONTACT_TO_EMAIL);
+  for (const name of ["TURNSTILE_SECRET_KEY", "ALLOWED_ORIGINS"]) {
     if (!setting(name, environment)) missing.push(PLATFORM_NAMES[name]);
   }
-  const config = SITE_CONFIG[site];
   if (config && !senderFor(config, environment)) missing.push(PLATFORM_NAMES[config.senderEnvironment]);
 
   if (missing.length > 0) {

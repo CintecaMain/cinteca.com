@@ -10,7 +10,8 @@ const ENV_NAMES = [
   "MAINSERVER_FUNCTION_ID", "SMTP_HOST", "SMTP_PORT", "SMTP_SECURE", "SMTP_REQUIRE_TLS", "SMTP_USER", "SMTP_PASS",
   "SMTP_PASSWORD", "CONTACT_TO_EMAIL", "CONTACT_FROM_EMAIL_CINTECA", "CONTACT_FROM_EMAIL_AC", "ALLOWED_ORIGINS",
   "TURNSTILE_SECRET_KEY", "TURNSTILE_EXPECTED_ACTION", "TURNSTILE_EXPECTED_HOSTNAMES",
-  "CINTECA_CONTACT_TO_EMAIL", "CINTECA_CONTACT_FROM_EMAIL_CINTECA", "CINTECA_CONTACT_FROM_EMAIL_AC",
+  "CINTECA_CONTACT_TO_EMAIL", "CINTECA_CONTACT_TO_EMAIL_CINTECA", "CINTECA_CONTACT_TO_EMAIL_AC",
+  "CINTECA_CONTACT_FROM_EMAIL_CINTECA", "CINTECA_CONTACT_FROM_EMAIL_AC",
   "CINTECA_CONTACT_ALLOWED_ORIGINS", "CINTECA_CONTACT_TURNSTILE_SECRET_KEY",
   "CINTECA_CONTACT_TURNSTILE_EXPECTED_ACTION", "CINTECA_CONTACT_TURNSTILE_EXPECTED_HOSTNAMES",
 ];
@@ -133,6 +134,37 @@ test("adrianocaldas.com: its own label and default sender; a configured sender w
   const branded = await load({ ...PLATFORM_ENV, CINTECA_CONTACT_FROM_EMAIL_CINTECA: "Cinteca <web@cinteca.example>" });
   await branded.mod.handler(call("POST", PAYLOAD), context());
   assert.equal(branded.sent[0].from, "Cinteca <web@cinteca.example>");
+});
+
+test("one recipient per site: each site's own address, the shared one only for a site without its own", async () => {
+  const both = {
+    ...PLATFORM_ENV,
+    CINTECA_CONTACT_TO_EMAIL_CINTECA: "helo@cinteca.example",
+    CINTECA_CONTACT_TO_EMAIL_AC: "helo@ac.example",
+  };
+  const one = await load(both);
+  assert.equal((await one.mod.handler(call("POST", PAYLOAD), context())).statusCode, 202);
+  assert.equal(one.sent[0].to, "helo@cinteca.example");
+  const other = await load(both, { verdict: siteverify("adrianocaldas.com") });
+  const acCall = () => call("POST", { ...PAYLOAD, site: "adrianocaldas" }, { origin: "https://adrianocaldas.com" });
+  assert.equal((await other.mod.handler(acCall(), context())).statusCode, 202);
+  assert.equal(other.sent[0].to, "helo@ac.example");
+
+  // Only one site has its own: the other keeps the shared recipient (the variables may be set one at a time).
+  const half = await load({ ...PLATFORM_ENV, CINTECA_CONTACT_TO_EMAIL_CINTECA: " helo@cinteca.example " }, { verdict: siteverify("adrianocaldas.com") });
+  assert.equal((await half.mod.handler(acCall(), context())).statusCode, 202);
+  assert.equal(half.sent[0].to, "owner@example.test");
+
+  // Without the shared one, a site with its own address works and the other answers 503 before Cloudflare is called.
+  const alone = { ...both };
+  delete alone.CINTECA_CONTACT_TO_EMAIL;
+  delete alone.CINTECA_CONTACT_TO_EMAIL_AC;
+  const mixed = await load(alone);
+  assert.equal((await mixed.mod.handler(call("POST", PAYLOAD), context())).statusCode, 202);
+  const refused = await load(alone, { verdict: siteverify("adrianocaldas.com") });
+  assert.equal((await refused.mod.handler(acCall(), context())).statusCode, 503);
+  assert.equal(refused.verifications.length, 0);
+  assert.equal(refused.sent.length, 0);
 });
 
 test("on the platform only the CINTECA_CONTACT_ names count (General's variables are shared)", async () => {
