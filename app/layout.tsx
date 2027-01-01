@@ -29,6 +29,8 @@ export const metadata: Metadata = {
   },
   description:
     "Official corporate website of AD Caldas Innotec, S.A., owner of the Cinteca brand: software products, AI and digital infrastructure — NordixBIOS (Agentic AI Factory), NordixAIgency, LegalNeuron and NCS Engine.",
+  // The platform answers /favicon.ico with an empty 204 (deploy/nginx.conf), so every page must name the SVG icon.
+  icons: { icon: [{ url: "/favicon.svg", type: "image/svg+xml" }] },
   alternates: {
     canonical: "https://cinteca.es",
     languages: {

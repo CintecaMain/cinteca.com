@@ -1,0 +1,15 @@
+# Only what `npm ci` and `npm run build:s3` need, plus the nginx configuration, goes into the build context.
+.git
+node_modules
+.next
+.vinext
+.wrangler
+out
+dist
+docs
+tests
+sites
+functions
+*.log
+.env
+.env.*

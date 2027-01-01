@@ -1,0 +1,7 @@
+# The container configuration file the self-hosted platform's CI/CD reads (MainServer, Containers > Running > Deploy,
+# config path deploy/container.yml) for the cinteca.es website container (port 8080). It builds ../Dockerfile (the
+# Next.js static export behind nginx); the image's HEALTHCHECK decides when an instance is routed. No command and no
+# migrations (static files only).
+build:
+  context: .
+  dockerfile: Dockerfile
